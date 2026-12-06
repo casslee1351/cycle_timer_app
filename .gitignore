@@ -1,0 +1,24 @@
+# Virtual environments
+venv/
+app_venv/
+cycle_timer_venv/
+*_venv/
+
+# Environment variables / secrets
+.env
+
+# Database
+cycle_timer.db
+*.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code
+.vscode/
+
+# OS clutter
+.DS_Store
+Thumbs.db
