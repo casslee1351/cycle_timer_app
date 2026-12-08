@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, cast, Float
 from typing import List, Optional
 
 from app.database import get_db
@@ -48,7 +48,11 @@ def update_cycle(cycle_id: int, update: schemas.CycleUpdate, db: Session = Depen
 
 @router.get("analytics/average-by-station", response_model=List[schemas.StationAverage])
 def average_cycle_time_by_station(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    duration_seconds = func.avg(func.julianday(models.Cycle.end_time) - func.julianday(models.Cycle.start_time)) * 86400.0
+    # duration_seconds = func.avg(func.julianday(models.Cycle.end_time) - func.julianday(models.Cycle.start_time)) * 86400.0
+    duration_seconds = cast(
+    func.avg(func.extract("epoch", models.Cycle.end_time - models.Cycle.start_time)),
+    Float,
+)
 
     results = db.query(models.Cycle.station_name, duration_seconds.label("average_cycle_seconds"), func.count(models.Cycle.id).label("completed_cycle_count")) \
                 .filter(models.Cycle.end_time.isnot(None)) \
