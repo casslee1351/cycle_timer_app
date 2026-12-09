@@ -46,7 +46,7 @@ def update_cycle(cycle_id: int, update: schemas.CycleUpdate, db: Session = Depen
     db.refresh(db_cycle)
     return db_cycle
 
-@router.get("analytics/average-by-station", response_model=List[schemas.StationAverage])
+@router.get("/analytics/average-by-station", response_model=List[schemas.StationAverage])
 def average_cycle_time_by_station(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     # duration_seconds = func.avg(func.julianday(models.Cycle.end_time) - func.julianday(models.Cycle.start_time)) * 86400.0
     duration_seconds = cast(
