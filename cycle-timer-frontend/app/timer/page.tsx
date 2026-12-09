@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startCycle, stopCycle, updateNotes, type Cycle } from "@/lib/api";
+
+const STATIONS = ["Welding Station 1", "Welding Station 2", "Assembly Line 1", "Inspection"];
+
+function formatElapsed(totalSeconds: number): string {
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+export default function TimerPage() {
+    const router = useRouter();
+    const [station, setStation] = useState(STATIONS[0]);
+    const [cycle, setCycle] = useState<Cycle | null>(null);
+    const [running, setRunning] = useState(false);
+    const [startedAt, setStartedAt] = useState<number | null>(null);
+    const [elapsed, setElapsed] = useState(0);
+    const [notes, setNotes] = useState("");
+    const [message, setMessage] = useState("");
+
+    // If there is no token, the user is not logged in.
+    useEffect(() => {
+        if (!localStorage.getItem("token")) {
+            router.push("/login");
+        }
+    }, [router]);
+
+    // While running, update the clock once per second.
+    useEffect(() => {
+        if (!running || startedAt === null) return;
+        const id = setInterval(() => {
+            setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+        }, 1000);
+        return () => clearInterval(id);
+    }, [running, startedAt]);
+
+    async function handleStart() {
+        setMessage("");
+        try {
+            const created = await startCycle(station);
+            setCycle(created);
+            setNotes("");
+            setElapsed(0);
+            setStartedAt(Date.now());
+            setRunning(true);
+        } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Could not start cycle");
+        }
+    }
+
+    async function handleStop() {
+        if (!cycle) return;
+        setMessage("");
+        try {
+            const stopped = await stopCycle(cycle.id);
+            setCycle(stopped);
+            setRunning(false);
+            setMessage(`Cycle #${stopped.id} completed`);
+        } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Could not stop cycle");
+        }
+    }
+
+    async function handleSaveNotes() {
+        if (!cycle) return;
+        setMessage("");
+        try {
+            await updateNotes(cycle.id, notes);
+            setMessage("Notes saved");
+        } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Could not save notes");
+        }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem("token");
+        router.push("/login");
+    }
+
+    return (
+        <main className="min-h-screen flex items-center justify-center">
+            <div className="w-96 space-y-4">
+                <div className="flex justify-between items-center">
+                    <h1 className="text-2xl font-semibold">Cycle Timer</h1>
+                    <button onClick={handleLogout} className="text-sm underline">
+                        Log out
+                    </button>
+                </div>
+
+                <select
+                    className="w-full border rounded px-3 py-2"
+                    value={station}
+                    onChange={(e) => setStation(e.target.value)}
+                    disabled={running}
+                >
+                    {STATIONS.map((s) => (
+                        <option key={s} value={s}>
+                            {s}
+                        </option>
+                    ))}
+                </select>
+
+                <div className="text-6xl font-mono text-center py-4">{formatElapsed(elapsed)}</div>
+
+                <div className="flex gap-3">
+                    <button
+                        onClick={handleStart}
+                        disabled={running}
+                        className="flex-1 rounded bg-green-600 text-white py-2 disabled:opacity-40"
+                    >
+                        Start
+                    </button>
+                    <button
+                        onClick={handleStop}
+                        disabled={!running}
+                        className="flex-1 rounded bg-red-600 text-white py-2 disabled:opacity-40"
+                    >
+                        Stop
+                    </button>
+                </div>
+
+                <textarea
+                    className="w-full border rounded px-3 py-2"
+                    rows={3}
+                    placeholder="Notes for this cycle"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    disabled={!cycle}
+                />
+                <button
+                    onClick={handleSaveNotes}
+                    disabled={!cycle}
+                    className="w-full rounded border py-2 disabled:opacity-40"
+                >
+                    Save notes
+                </button>
+
+                {message && <p className="text-sm text-center">{message}</p>}
+            </div>
+        </main>
+    );
+}

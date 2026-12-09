@@ -19,3 +19,61 @@ export async function login(username: string, password: string): Promise<string>
     const data = await res.json();
     return data.access_token;
 }
+
+export type Cycle = {
+    id: number;
+    station_name: string;
+    start_time: string;
+    end_time: string | null;
+    notes: string | null;
+};
+
+function authHeaders(): HeadersInit {
+    const token = localStorage.getItem("token");
+    return {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+    };
+}
+
+async function handle<T>(res: Response): Promise<T> {
+    if (res.status === 401) {
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        throw new Error("Session expired");
+    }
+    if (!res.ok) {
+        throw new Error(`Request failed (status ${res.status})`);
+    }
+    return res.json();
+}
+
+export async function startCycle(stationName: string): Promise<Cycle> {
+    const res = await fetch(`${API_URL}/cycles/`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+            station_name: stationName,
+            start_time: new Date().toISOString(),
+        }),
+    });
+    return handle<Cycle>(res);
+}
+
+export async function stopCycle(id: number): Promise<Cycle> {
+    const res = await fetch(`${API_URL}/cycles/${id}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify({ end_time: new Date().toISOString() }),
+    });
+    return handle<Cycle>(res);
+}
+
+export async function updateNotes(id: number, notes: string): Promise<Cycle> {
+    const res = await fetch(`${API_URL}/cycles/${id}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify({ notes }),
+    });
+    return handle<Cycle>(res);
+}
