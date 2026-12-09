@@ -77,3 +77,28 @@ export async function updateNotes(id: number, notes: string): Promise<Cycle> {
     });
     return handle<Cycle>(res);
 }
+
+export type Lap = {
+    id: number;
+    cycle_id: number;
+    recorded_at: string;
+    note: string | null;
+    lap_number: number;
+    elapsed_since_previous_seconds: number;
+};
+
+export async function createLap(cycleId: number, note: string): Promise<Lap> {
+    const res = await fetch(`${API_URL}/cycles/${cycleId}/laps`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ note: note || null }),
+    });
+    return handle<Lap>(res);
+}
+
+export async function listLaps(cycleId: number): Promise<Lap[]> {
+    const res = await fetch(`${API_URL}/cycles/${cycleId}/laps`, {
+        headers: authHeaders(),
+    });
+    return handle<Lap[]>(res);
+}

@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { startCycle, stopCycle, updateNotes, type Cycle } from "@/lib/api";
+import {
+    startCycle,
+    stopCycle,
+    updateNotes,
+    createLap,
+    listLaps,
+    type Cycle,
+    type Lap,
+} from "@/lib/api";
 
 const STATIONS = ["Welding Station 1", "Welding Station 2", "Assembly Line 1", "Inspection"];
 
@@ -21,6 +29,8 @@ export default function TimerPage() {
     const [startedAt, setStartedAt] = useState<number | null>(null);
     const [elapsed, setElapsed] = useState(0);
     const [notes, setNotes] = useState("");
+    const [laps, setLaps] = useState<Lap[]>([]);
+    const [lapNote, setLapNote] = useState("");
     const [message, setMessage] = useState("");
 
     // If there is no token, the user is not logged in.
@@ -45,6 +55,8 @@ export default function TimerPage() {
             const created = await startCycle(station);
             setCycle(created);
             setNotes("");
+            setLaps([]);
+            setLapNote("");
             setElapsed(0);
             setStartedAt(Date.now());
             setRunning(true);
@@ -66,6 +78,18 @@ export default function TimerPage() {
         }
     }
 
+    async function handleLap() {
+        if (!cycle) return;
+        setMessage("");
+        try {
+            await createLap(cycle.id, lapNote);
+            setLaps(await listLaps(cycle.id));
+            setLapNote("");
+        } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Could not record lap");
+        }
+    }
+
     async function handleSaveNotes() {
         if (!cycle) return;
         setMessage("");
@@ -84,7 +108,7 @@ export default function TimerPage() {
 
     return (
         <main className="min-h-screen flex items-center justify-center">
-            <div className="w-96 space-y-4">
+            <div className="w-96 space-y-4 py-8">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-semibold">Cycle Timer</h1>
                     <button onClick={handleLogout} className="text-sm underline">
@@ -123,6 +147,39 @@ export default function TimerPage() {
                         Stop
                     </button>
                 </div>
+
+                <div className="flex gap-2">
+                    <input
+                        className="flex-1 border rounded px-3 py-2"
+                        placeholder="Lap note (optional)"
+                        value={lapNote}
+                        onChange={(e) => setLapNote(e.target.value)}
+                        disabled={!running}
+                    />
+                    <button
+                        onClick={handleLap}
+                        disabled={!running}
+                        className="rounded bg-blue-600 text-white px-4 py-2 disabled:opacity-40"
+                    >
+                        Lap
+                    </button>
+                </div>
+
+                {laps.length > 0 && (
+                    <ul className="border rounded divide-y max-h-48 overflow-y-auto">
+                        {laps.map((lap) => (
+                            <li key={lap.id} className="flex justify-between px-3 py-2 text-sm">
+                                <span>
+                                    Lap {lap.lap_number}
+                                    {lap.note ? ` – ${lap.note}` : ""}
+                                </span>
+                                <span className="font-mono">
+                                    {formatElapsed(Math.round(lap.elapsed_since_previous_seconds))}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 <textarea
                     className="w-full border rounded px-3 py-2"
