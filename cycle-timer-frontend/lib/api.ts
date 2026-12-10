@@ -102,3 +102,8 @@ export async function listLaps(cycleId: number): Promise<Lap[]> {
     });
     return handle<Lap[]>(res);
 }
+
+export async function getOpenCycle(): Promise<Cycle | null> {
+    const res = await fetch(`${API_URL}/cycles/open`, { headers: authHeaders() });
+    return handle<Cycle | null>(res);
+}

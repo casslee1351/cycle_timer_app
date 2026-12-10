@@ -19,6 +19,18 @@ def create_cycle(cycle: schemas.CycleCreate, db: Session = Depends(get_db), curr
     db.refresh(db_cycle)
     return db_cycle
 
+@router.get("/open", response_model=Optional[schemas.CycleRead])
+def get_open_cycle(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return (
+        db.query(models.Cycle)
+        .filter(models.Cycle.end_time.is_(None))
+        .order_by(models.Cycle.start_time.desc())
+        .first()
+    )
+
 @router.get("/{cycle_id}", response_model=schemas.CycleRead)
 def read_cycle(cycle_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     db_cycle = db.query(models.Cycle).filter(models.Cycle.id == cycle_id).first()

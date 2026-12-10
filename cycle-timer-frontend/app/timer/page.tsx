@@ -8,6 +8,7 @@ import {
     updateNotes,
     createLap,
     listLaps,
+    getOpenCycle,
     type Cycle,
     type Lap,
 } from "@/lib/api";
@@ -19,6 +20,12 @@ function formatElapsed(totalSeconds: number): string {
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = totalSeconds % 60;
     return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function parseServerTime(value: string): number {
+    const trimmed = value.replace(/(\.\d{3})\d+/, "$1");
+    const hasZone = /Z$|[+-]\d{2}:\d{2}$/.test(trimmed);
+    return new Date(hasZone ? trimmed : trimmed + "Z").getTime();
 }
 
 export default function TimerPage() {
@@ -33,11 +40,30 @@ export default function TimerPage() {
     const [lapNote, setLapNote] = useState("");
     const [message, setMessage] = useState("");
 
-    // If there is no token, the user is not logged in.
     useEffect(() => {
         if (!localStorage.getItem("token")) {
             router.push("/login");
+            return;
         }
+
+        async function restore() {
+            try {
+                const open = await getOpenCycle();
+                if (!open) return;
+                const startMs = parseServerTime(open.start_time);
+                setCycle(open);
+                setStation(open.station_name);
+                setNotes(open.notes ?? "");
+                setStartedAt(startMs);
+                setElapsed(Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+                setRunning(true);
+                setLaps(await listLaps(open.id));
+            } catch {
+                // If this fails, the user can still start a new cycle.
+            }
+        }
+
+        restore();
     }, [router]);
 
     // While running, update the clock once per second.
