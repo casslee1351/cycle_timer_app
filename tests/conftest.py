@@ -40,7 +40,7 @@ def client():
 
 @pytest.fixture
 def auth_headers(client):
-    client.post("/register", json={"username": "tester", "password": "testpass123"})
+    client.post("/register", json={"username": "tester", "password": "testpass123", "invite_code": settings.registration_code})
     res = client.post("/login", data={"username": "tester", "password": "testpass123"})
     token = res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, cast, Float
 from typing import List, Optional
@@ -39,11 +39,12 @@ def read_cycle(cycle_id: int, db: Session = Depends(get_db), current_user: model
     return db_cycle
 
 @router.get("/", response_model=List[schemas.CycleRead])
-def list_cycles(station_name: Optional[str] = None, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def list_cycles(station_name: Optional[str] = None, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user), limit: int = Query(50, ge=1, le=200),
+offset: int = Query(0, ge=0),):
     query = db.query(models.Cycle)
     if station_name is not None:
         query = query.filter(models.Cycle.station_name == station_name)
-    return query.all()
+    return query.order_by(models.Cycle.start_time.desc()).offset(offset).limit(limit).all()
 
 @router.patch("/{cycle_id}", response_model=schemas.CycleRead)
 def update_cycle(cycle_id: int, update: schemas.CycleUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
@@ -103,12 +104,12 @@ def create_lap(cycle_id: int, lap: schemas.LapCreate, db: Session = Depends(get_
     )
 
 @router.get("/{cycle_id}/laps", response_model=List[schemas.LapRead])
-def list_laps(cycle_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def list_laps(cycle_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user), limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
     db_cycle = db.query(models.Cycle).filter(models.Cycle.id == cycle_id).first()
     if db_cycle is None:
         raise HTTPException(status_code=404, detail="Cycle not found")
     
-    laps = db.query(models.Lap).filter(models.Lap.cycle_id == cycle_id).order_by(models.Lap.recorded_at).all()
+    laps = db.query(models.Lap).filter(models.Lap.cycle_id == cycle_id).order_by(models.Lap.recorded_at).offset(offset).limit(limit).all()
 
     results = []
     previous_time = db_cycle.start_time

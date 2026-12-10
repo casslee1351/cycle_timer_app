@@ -3,10 +3,10 @@ from datetime import datetime
 from typing import Optional
 
 class CycleBase(BaseModel):
-    station_name: str = Field(..., example="Which station/process step this cycle belongs to")
+    station_name: str = Field(min_length=1, max_length=100)
     start_time: datetime
     end_time: Optional[datetime] = None
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
 
 class CycleCreate(CycleBase):
     pass
@@ -19,11 +19,12 @@ class CycleRead(CycleBase):
 
 class CycleUpdate(BaseModel):
     end_time: Optional[datetime] = None
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 class UserCreate(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=3, max_length=50)
+    password: str = Field(min_length=8, max_length=72)
+    invite_code: str = Field(max_length=100)
 
 class Token(BaseModel):
     access_token: str
@@ -35,7 +36,7 @@ class StationAverage(BaseModel):
     completed_cycle_count: int
 
 class LapCreate(BaseModel):
-    note: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=500)
 
 class LapRead(BaseModel):
     id: int

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
+import secrets
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app import models, schemas, security
 
@@ -9,6 +11,12 @@ router = APIRouter(tags=["auth"])
 
 @router.post("/register", response_model=schemas.Token)
 def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
+    
+    if not secrets.compare_digest(
+        user.invite_code.encode(), settings.registration_code.encode()
+    ):
+        raise HTTPException(status_code=403, detail="Invalid invite code")
+    
     existing = db.query(models.User).filter(models.User.username == user.username).first()
     if existing:
         raise HTTPException(status_code=400, detail="Username already registered")
